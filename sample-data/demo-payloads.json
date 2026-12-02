@@ -1,0 +1,29 @@
+{
+  "authRegister": {
+    "name": "Mehmet Yılmaz",
+    "email": "mehmet@ogrenci.edu.tr",
+    "password": "123456"
+  },
+  "authLogin": {
+    "email": "mehmet@ogrenci.edu.tr",
+    "password": "123456"
+  },
+  "createClub": {
+    "name": "Robotik Kulübü",
+    "description": "Otonom sistemler ve robotik yarışma topluluğu"
+  },
+  "createEvent": {
+    "clubId": 1,
+    "title": "Python ile Yapay Zeka Atölyesi",
+    "description": "Başlangıç seviyesinde Python ve yapay zeka uygulamaları.",
+    "startTime": "2026-12-10T10:00:00",
+    "capacity": 100
+  },
+  "createRegistration": {
+    "userId": 1,
+    "eventId": 1
+  },
+  "aiClassify": {
+    "text": "Python ve yapay zeka uygulamalarının anlatılacağı başlangıç seviyesi atölye."
+  }
+}

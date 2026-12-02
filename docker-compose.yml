@@ -1,0 +1,160 @@
+# CampusHub Sistem Entegrasyonu - Docker Compose
+# Ön koşul: Tüm mikroservis repoları bu klasörle aynı üst dizinde (kardeş klasörler olarak) bulunmalıdır.
+# Başlatma:
+#   cp .env.example .env
+#   docker compose up -d --build
+#
+# Not: registration-service ve web-gateway hazır olduğunda aşağıda yorum satırları açılacaktır.
+
+services:
+  auth-db:
+    image: postgres:15-alpine
+    container_name: auth-db
+    environment:
+      POSTGRES_DB: ${AUTH_DB_NAME:-auth_db}
+      POSTGRES_USER: ${AUTH_DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD:-postgres}
+    volumes:
+      - auth_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${AUTH_DB_USER:-postgres} -d ${AUTH_DB_NAME:-auth_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - campushub-net
+    restart: unless-stopped
+
+  auth-service:
+    build:
+      context: ../campushub-auth-service
+      dockerfile: Dockerfile
+    container_name: auth-container
+    ports:
+      - "${AUTH_PORT:-8002}:8002"
+    environment:
+      SERVER_PORT: 8002
+      SPRING_DATASOURCE_URL: jdbc:postgresql://auth-db:5432/${AUTH_DB_NAME:-auth_db}
+      SPRING_DATASOURCE_USERNAME: ${AUTH_DB_USER:-postgres}
+      SPRING_DATASOURCE_PASSWORD: ${AUTH_DB_PASSWORD:-postgres}
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      JWT_SECRET: ${JWT_SECRET:-CampusHubSuperSecretKeyForJwtAuthentication2026MustBeLongEnough}
+      JWT_EXPIRATION: ${JWT_EXPIRATION:-86400000}
+    depends_on:
+      auth-db:
+        condition: service_healthy
+    networks:
+      - campushub-net
+    restart: unless-stopped
+
+  ai-service:
+    build:
+      context: ../campushub-ai-service
+      dockerfile: Dockerfile
+    container_name: ai-container
+    ports:
+      - "${AI_PORT:-8005}:8005"
+    environment:
+      HOST: 0.0.0.0
+      PORT: 8005
+      APP_ENV: development
+      CLASSIFIER_BACKEND: ${CLASSIFIER_BACKEND:-fake}
+      HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-0}
+    volumes:
+      - campushub-hf:/home/appuser
+    networks:
+      - campushub-net
+    restart: unless-stopped
+
+  club-event-service:
+    build:
+      context: ../campushub-club-event-service
+      dockerfile: Dockerfile
+    container_name: event-container
+    ports:
+      - "${CLUB_EVENT_PORT:-8003}:8003"
+    environment:
+      APP_PORT: 8003
+      DATABASE_URL: sqlite:////data/campushub_events.db
+      AI_SERVICE_URL: http://ai-service:8005
+      AI_TIMEOUT_SECONDS: ${AI_TIMEOUT_SECONDS:-5.0}
+      AI_ENABLED: ${AI_ENABLED:-true}
+      CORS_ORIGINS: "*"
+    volumes:
+      - club_event_data:/data
+    depends_on:
+      ai-service:
+        condition: service_started
+    networks:
+      - campushub-net
+    restart: unless-stopped
+
+  live-data-service:
+    build:
+      context: ../campushub-live-data-service
+      dockerfile: Dockerfile
+    container_name: live-data-container
+    ports:
+      - "${LIVE_DATA_PORT:-8080}:8080"
+    networks:
+      - campushub-net
+    restart: unless-stopped
+
+  # [FAZ 2] Registration Service (C# ASP.NET Core) hazır olduğunda yorumu kaldırın:
+  # registration-service:
+  #   build:
+  #     context: ../campushub-registration-service
+  #     dockerfile: Dockerfile
+  #   container_name: registration-container
+  #   ports:
+  #     - "${REGISTRATION_PORT:-8004}:8004"
+  #   environment:
+  #     PORT: 8004
+  #     EVENT_SERVICE_URL: http://club-event-service:8003
+  #     EVENT_TIMEOUT_SECONDS: 5
+  #     JWT_SECRET: ${JWT_SECRET:-CampusHubSuperSecretKeyForJwtAuthentication2026MustBeLongEnough}
+  #     DATABASE_PATH: /data/registrations.db
+  #   volumes:
+  #     - registration_data:/data
+  #   depends_on:
+  #     club-event-service:
+  #       condition: service_started
+  #   networks:
+  #     - campushub-net
+  #   restart: unless-stopped
+
+  # [FAZ 1/4] Web & API Gateway (main branch birleştirilince yorumu kaldırın):
+  # gateway:
+  #   build:
+  #     context: ../campushub-web-gateway
+  #     dockerfile: gateway/Dockerfile
+  #   container_name: gateway-container
+  #   ports:
+  #     - "${GATEWAY_PORT:-8000}:8000"
+  #   environment:
+  #     PORT: 8000
+  #     JWT_SECRET: ${JWT_SECRET:-CampusHubSuperSecretKeyForJwtAuthentication2026MustBeLongEnough}
+  #     REQUEST_TIMEOUT_MS: ${REQUEST_TIMEOUT_MS:-5000}
+  #     AUTH_URL: http://auth-service:8002
+  #     EVENT_URL: http://club-event-service:8003
+  #     REGISTRATION_URL: http://registration-service:8004
+  #     LIVE_DATA_URL: http://live-data-service:8080
+  #     AI_URL: http://ai-service:8005
+  #   depends_on:
+  #     - auth-service
+  #     - club-event-service
+  #     - live-data-service
+  #   networks:
+  #     - campushub-net
+  #   restart: unless-stopped
+
+volumes:
+  auth_db_data:
+  club_event_data:
+  campushub-hf:
+  # registration_data:
+
+networks:
+  campushub-net:
+    driver: bridge
