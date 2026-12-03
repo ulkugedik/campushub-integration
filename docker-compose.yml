@@ -152,7 +152,7 @@ volumes:
   auth_db_data:
   club_event_data:
   campushub-hf:
-    registration_data:
+  registration_data:
 
 networks:
   campushub-net:
