@@ -102,27 +102,26 @@ services:
     restart: unless-stopped
 
   # [FAZ 2] Registration Service (C# ASP.NET Core) hazır olduğunda yorumu kaldırın:
-  # registration-service:
-  #   build:
-  #     context: ../campushub-registration-service
-  #     dockerfile: Dockerfile
-  #   container_name: registration-container
-  #   ports:
-  #     - "${REGISTRATION_PORT:-8004}:8004"
-  #   environment:
-  #     PORT: 8004
-  #     EVENT_SERVICE_URL: http://club-event-service:8003
-  #     EVENT_TIMEOUT_SECONDS: 5
-  #     JWT_SECRET: ${JWT_SECRET:-CampusHubSuperSecretKeyForJwtAuthentication2026MustBeLongEnough}
-  #     DATABASE_PATH: /data/registrations.db
-  #   volumes:
-  #     - registration_data:/data
-  #   depends_on:
-  #     club-event-service:
-  #       condition: service_started
-  #   networks:
-  #     - campushub-net
-  #   restart: unless-stopped
+  registration-service:
+    build:
+      context: ../Registration_Service
+      dockerfile: Dockerfile
+    container_name: registration-container
+    ports:
+      - "${REGISTRATION_PORT:-8004}:8004"
+    environment:
+      PORT: "8004"
+      DB_PATH: /app/data/registrations.db
+      EVENT_SERVICE_URL: http://club-event-service:8003
+      JWT_SECRET: ${JWT_SECRET:-CampusHubSuperSecretKeyForJwtAuthentication2026MustBeLongEnough}
+    volumes:
+      - registration_data:/app/data
+    depends_on:
+      club-event-service:
+        condition: service_started
+    networks:
+      - campushub-net
+    restart: unless-stopped
 
   # [FAZ 1/4] Web & API Gateway (main branch birleştirilince yorumu kaldırın):
   # gateway:
@@ -153,7 +152,7 @@ volumes:
   auth_db_data:
   club_event_data:
   campushub-hf:
-  # registration_data:
+    registration_data:
 
 networks:
   campushub-net:
