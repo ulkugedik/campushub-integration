@@ -93,10 +93,14 @@ services:
   live-data-service:
     build:
       context: ../campushub-live-data-service
-      dockerfile: Dockerfile
+      dockerfile: ../campushub-integration/overrides/live-data-service/Dockerfile
     container_name: live-data-container
     ports:
       - "${LIVE_DATA_PORT:-8080}:8080"
+    volumes:
+      - ./overrides/live-data-service/main.go:/app/cmd/main.go
+      - ./overrides/live-data-service/engine.go:/app/internal/stream/engine.go
+    command: ["go", "run", "cmd/main.go"]
     networks:
       - campushub-net
     restart: unless-stopped
